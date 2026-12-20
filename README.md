@@ -20,5 +20,5 @@ A "Wee" trip simulator set in an interactive 360° forest environment built with
 ```text
 .
 ├── index.html      # Complete app (CSS, Three.js, shaders, audio, and i18n)
-├── floresta.jpg    # 360° equirectangular forest texture (not included by default)
+├── forest.jpg    # 360° equirectangular forest texture (not included by default)
 └── README.md
