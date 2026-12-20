@@ -6,7 +6,7 @@ A "Wee" trip simulator set in an interactive 360° forest environment built with
 
 ## Features
 
-* **360° Viewer:** Inverted sphere with an equirectangular forest texture (`floresta.jpg`), drag-to-look rotation, and scroll zooming.
+* **360° Viewer:** Inverted sphere with an equirectangular forest texture (`forest.jpg`), drag-to-look rotation, and scroll zooming.
 * **Wee Level Scale (1–7):** Persisted in `localStorage` (`ghostingNivel`), tuning the overall intensity of the "Wee" trip simulation.
 * **Echo Ghosting:** Secondary canvas frame history with decay and additive compositing.
 * **Dolly Pulse:** Sinusoidal FOV oscillation to simulate camera breathing and depth shifts.
