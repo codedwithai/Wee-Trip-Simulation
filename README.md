@@ -24,3 +24,8 @@ A "Wee" trip simulator set in an interactive 360° forest environment built with
 ├── index.html      # Complete app (CSS, Three.js, shaders, audio, and i18n)
 ├── forest.jpg      # 360° equirectangular forest texture (not included by default)
 └── README.md
+
+License
+📜⚖️ MIT License — Feel free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of this code!
+
+Yes, a Brazilian vibe-coded this 🇧🇷
