@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="generator" content="AI-generated (Gemini)" />
+  <title>wee trip simulation</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d12;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      touch-action: none;
+      color: #f8fafc;
+    }
+
+    #scene360 {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+
+    #scene360:active {
+      cursor: grabbing;
+    }
+
+    #ghostCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .power-panel {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10;
+      background: rgba(10, 15, 25, 0.74);
+      color: #f8fafc;
+      padding: 16px 18px;
+      border-radius: 18px;
+      backdrop-filter: blur(14px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      width: 286px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .power-panel label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #e2e8f0;
+    }
+
+    .level-badge {
+      background: linear-gradient(135deg, #22c55e, #4ade80);
+      color: #052e16;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+    }
+
+    .language-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    select.language-select {
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: #22c55e;
+      height: 6px;
+    }
+
+    .string-info {
+      margin-top: 9px;
+      font-size: 11px;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .audio-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      background: rgba(34, 197, 94, 0.16);
+      color: #dcfce7;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+
+    .audio-btn:hover {
+      background: rgba(34, 197, 94, 0.28);
+    }
+
+    .audio-btn:active {
+      transform: scale(0.98);
+    }
+
+    .audio-btn.active {
+      background: linear-gradient(135deg, #22c55e, #4ade80);
+      color: #052e16;
+      border-color: transparent;
+      box-shadow: 0 8px 22px rgba(34, 197, 94, 0.3);
+    }
+
+    .ai-disclosure {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 10.5px;
+      color: #94a3b8;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .hud {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(10, 15, 25, 0.72);
+      color: #f1f5f9;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.01em;
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .warning-banner {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+      background: rgba(127, 29, 29, 0.9);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(254, 202, 202, 0.2);
+      font-size: 13px;
+      display: none;
+      max-width: 340px;
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body>
+  <!-- Built with AI assistance (Gemini) -->
+  <div id="scene360"></div>
+  <canvas id="ghostCanvas"></canvas>
+  <div class="warning-banner" id="warningBanner"></div>
+
+  <div class="power-panel">
+    <div class="panel-header">
+      <label for="powerRange" id="panelTitle">Wee Nível</label>
+      <span class="level-badge" id="levelLabel">Wee Nível 1</span>
+    </div>
+
+    <div class="language-row">
+      <span id="languageLabel">Language</span>
+      <select class="language-select" id="languageSelect" aria-label="Language">
+        <option value="auto">Auto</option>
+        <option value="pt">Português</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="zh">中文</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ko">한국어</option>
+      </select>
+    </div>
+
+    <input type="range" id="powerRange" min="1" max="7" step="1" value="1" />
+    <div class="string-info">
+      <span id="stringOutput">string: "1"</span>
+      <span id="detectedOutput"></span>
+    </div>
+    <button type="button" class="audio-btn" id="audioBtn">Enable forest audio</button>
+    <div class="ai-disclosure" id="aiDisclosure">Made with AI</div>
+  </div>
+
+  <div class="hud" id="hudText">Hold and drag to look around • Scroll to zoom</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    const TRANSLATIONS = {
+      pt: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee Nível",
+        level: (n) => `Wee Nível ${n}`,
+        language: "Idioma",
+        audioOff: "Ativar áudio da floresta",
+        audioOn: "Áudio ligado (clique para pausar)",
+        hud: "Segure e arraste para girar • Role para dar zoom",
+        aiDisclosure: "Feito por IA (Gemini)",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      en: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee Level",
+        level: (n) => `Wee Level ${n}`,
+        language: "Language",
+        audioOff: "Enable forest audio",
+        audioOn: "Audio on (click to pause)",
+        hud: "Hold and drag to look around • Scroll to zoom",
+        aiDisclosure: "Made with AI (Gemini)",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      ja: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Weeレベル",
+        level: (n) => `Weeレベル ${n}`,
+        language: "言語",
+        audioOff: "森の音声を有効にする",
+        audioOn: "音声オン（クリックで停止）",
+        hud: "ドラッグで回転 • スクロールでズーム",
+        aiDisclosure: "AI作成（Gemini）",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      zh: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee等级",
+        level: (n) => `Wee等级 ${n}`,
+        language: "语言",
+        audioOff: "开启森林音效",
+        audioOn: "音效已开启（点击暂停）",
+        hud: "按住拖动旋转 • 滚轮缩放",
+        aiDisclosure: "由 AI 生成（Gemini）",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      es: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee Nivel",
+        level: (n) => `Wee Nivel ${n}`,
+        language: "Idioma",
+        audioOff: "Activar audio del bosque",
+        audioOn: "Audio activo (clic para pausar)",
+        hud: "Mantén y arrastra para girar • Rueda para zoom",
+        aiDisclosure: "Hecho con IA (Gemini)",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      fr: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee Niveau",
+        level: (n) => `Wee Niveau ${n}`,
+        language: "Langue",
+        audioOff: "Activer l'audio de la forêt",
+        audioOn: "Audio activé (cliquer pour pause)",
+        hud: "Maintenir et glisser pour pivoter • Molette pour zoomer",
+        aiDisclosure: "Créé par IA (Gemini)",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      de: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee Stufe",
+        level: (n) => `Wee Stufe ${n}`,
+        language: "Sprache",
+        audioOff: "Waldaudio aktivieren",
+        audioOn: "Audio an (Klicken zum Pausieren)",
+        hud: "Gedrückt halten & ziehen • Scrollen zum Zoomen",
+        aiDisclosure: "Mit KI erstellt (Gemini)",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      },
+      ko: {
+        docTitle: "wee trip simulation",
+        panelTitle: "Wee 레벨",
+        level: (n) => `Wee 레벨 ${n}`,
+        language: "언어",
+        audioOff: "숲 사운드 켜기",
+        audioOn: "사운드 켜짐 (클릭하여 일시정지)",
+        hud: "누른 채 드래그하여 회전 • 스크롤로 확대/축소",
+        aiDisclosure: "AI 제작 (Gemini)",
+        imageWarning: "Could not load forest.jpg. Make sure it is in the same folder and run via a local server."
+      }
+    };
+
+    function detectBrowserLanguage() {
+      const langs = navigator.languages && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || "en"];
+
+      for (const raw of langs) {
+        const tag = String(raw).toLowerCase();
+        if (tag.startsWith("pt")) return "pt";
+        if (tag.startsWith("ja")) return "ja";
+        if (tag.startsWith("zh")) return "zh";
+        if (tag.startsWith("es")) return "es";
+        if (tag.startsWith("fr")) return "fr";
+        if (tag.startsWith("de")) return "de";
+        if (tag.startsWith("ko")) return "ko";
+        if (tag.startsWith("en")) return "en";
+      }
+      return "en";
+    }
+
+    let languagePreference = localStorage.getItem("ghostingLanguage") || "auto";
+    let activeLanguage = languagePreference === "auto" ? detectBrowserLanguage() : languagePreference;
+    if (!TRANSLATIONS[activeLanguage]) activeLanguage = "en";
+
+    let powerLevelString = localStorage.getItem("ghostingNivel") || "1";
+    if (!["1", "2", "3", "4", "5", "6", "7"].includes(powerLevelString)) {
+      powerLevelString = "1";
+    }
+
+    const container = document.getElementById("scene360");
+    const ghostCanvas = document.getElementById("ghostCanvas");
+    const gctx = ghostCanvas.getContext("2d");
+    const rangeInput = document.getElementById("powerRange");
+    const levelLabel = document.getElementById("levelLabel");
+    const panelTitle = document.getElementById("panelTitle");
+    const languageLabel = document.getElementById("languageLabel");
+    const languageSelect = document.getElementById("languageSelect");
+    const stringOutput = document.getElementById("stringOutput");
+    const detectedOutput = document.getElementById("detectedOutput");
+    const aiDisclosure = document.getElementById("aiDisclosure");
+    const hudText = document.getElementById("hudText");
+    const audioBtn = document.getElementById("audioBtn");
+    const warningBanner = document.getElementById("warningBanner");
+
+    let isDragging = false;
+    let movingWhileHolding = false;
+    let stopMovementTimer = null;
+
+    let velLon = 0;
+    let velLat = 0;
+    let recoilLon = 0;
+    let recoilLat = 0;
+    let flickerUntilMs = 0;
+    let lastFlickerCheckMs = 0;
+
+    // --- Procedural Web Audio forest ambience ---
+    const forestAudio = {
+      ctx: null,
+      masterGain: null,
+      lockGain: null,
+      muffledFilter: null,
+      reverbGain: null,
+      dryGain: null,
+      echoDelay: null,
+      echoFeedback: null,
+      echoGain: null,
+      windGain: null,
+      leavesGain: null,
+      waterGain: null,
+      birdsGain: null,
+      birdsTimer: null,
+      lockTimer: null,
+      active: false
+    };
+
+    const audioConfigByLevel = {
+      "1": { muffledHz: 18000, reverbMix: 0.08, echoTime: 0.14, echoFeedback: 0.15, echoMix: 0.08, lockChance: 0.55, lockDurationMs: 60 },
+      "2": { muffledHz: 12000, reverbMix: 0.12, echoTime: 0.20, echoFeedback: 0.24, echoMix: 0.14, lockChance: 0.30, lockDurationMs: 48 },
+      "3": { muffledHz: 7500,  reverbMix: 0.17, echoTime: 0.26, echoFeedback: 0.32, echoMix: 0.21, lockChance: 0.16, lockDurationMs: 36 },
+      "4": { muffledHz: 4200,  reverbMix: 0.22, echoTime: 0.33, echoFeedback: 0.40, echoMix: 0.28, lockChance: 0.0,  lockDurationMs: 0 },
+      "5": { muffledHz: 2100,  reverbMix: 0.27, echoTime: 0.41, echoFeedback: 0.48, echoMix: 0.36, lockChance: 0.0,  lockDurationMs: 0 },
+      "6": { muffledHz: 1050,  reverbMix: 0.33, echoTime: 0.50, echoFeedback: 0.55, echoMix: 0.44, lockChance: 0.0,  lockDurationMs: 0 },
+      "7": { muffledHz: 480,   reverbMix: 0.38, echoTime: 0.58, echoFeedback: 0.62, echoMix: 0.52, lockChance: 0.0,  lockDurationMs: 0 }
+    };
+
+    function releaseAudioLock() {
+      movingWhileHolding = false;
+      if (forestAudio.ctx && forestAudio.lockGain) {
+        const now = forestAudio.ctx.currentTime;
+        forestAudio.lockGain.gain.cancelScheduledValues(now);
+        forestAudio.lockGain.gain.setTargetAtTime(1.0, now, 0.05);
+      }
+    }
+
+    function createNoiseBuffer(ctx, seconds, type) {
+      const length = Math.floor(ctx.sampleRate * seconds);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      let lastOut = 0;
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        if (type === "brown") {
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          data[i] = lastOut * 3.2;
+        } else {
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        }
+      }
+      return buffer;
+    }
+
+    function createReverbImpulse(ctx, duration = 2.4, decay = 2.2) {
+      const length = Math.floor(ctx.sampleRate * duration);
+      const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          const envelope = Math.pow(1 - i / length, decay);
+          data[i] = (Math.random() * 2 - 1) * envelope;
+        }
+      }
+      return impulse;
+    }
+
+    function audioLockLoop() {
+      if (!forestAudio.active || !forestAudio.ctx || !forestAudio.lockGain) return;
+
+      const cfg = audioConfigByLevel[powerLevelString] || audioConfigByLevel["1"];
+      const ctx = forestAudio.ctx;
+      const now = ctx.currentTime;
+
+      if (isDragging && movingWhileHolding && cfg.lockChance > 0 && Math.random() < cfg.lockChance) {
+        const dur = cfg.lockDurationMs / 1000;
+        forestAudio.lockGain.gain.cancelScheduledValues(now);
+        forestAudio.lockGain.gain.setValueAtTime(0.16, now);
+        forestAudio.lockGain.gain.setValueAtTime(1.0, now + dur);
+      } else {
+        forestAudio.lockGain.gain.cancelScheduledValues(now);
+        forestAudio.lockGain.gain.setTargetAtTime(1.0, now, 0.05);
+      }
+
+      const nextCheck = 95 + Math.random() * 110;
+      forestAudio.lockTimer = setTimeout(audioLockLoop, nextCheck);
+    }
+
+    function playBirdCall(ctx, destination) {
+      if (!forestAudio.active) return;
+
+      const now = ctx.currentTime;
+      const notes = Math.random() < 0.5 ? 2 : 3;
+      const baseFreq = 1850 + Math.random() * 1450;
+
+      for (let n = 0; n < notes; n++) {
+        const start = now + n * (0.11 + Math.random() * 0.08);
+        const duration = 0.07 + Math.random() * 0.09;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        osc.type = "sine";
+        const startFreq = baseFreq * (0.9 + Math.random() * 0.25);
+        const endFreq = startFreq * (Math.random() < 0.5 ? 1.18 : 0.84);
+
+        osc.frequency.setValueAtTime(startFreq, start);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(400, endFreq), start + duration);
+
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(startFreq, start);
+        filter.Q.setValueAtTime(6, start);
+
+        const peak = 0.018 + Math.random() * 0.022;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(peak, start + duration * 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(destination);
+
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+
+      const nextMs = 1400 + Math.random() * 3400;
+      forestAudio.birdsTimer = setTimeout(() => playBirdCall(ctx, destination), nextMs);
+    }
+
+    function startForestAudio() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!forestAudio.ctx) {
+        const ctx = new AudioCtx();
+
+        const inputBus = ctx.createGain();
+        inputBus.gain.value = 1.0;
+
+        const lockGain = ctx.createGain();
+        lockGain.gain.value = 1.0;
+
+        const muffledFilter = ctx.createBiquadFilter();
+        muffledFilter.type = "lowpass";
+        muffledFilter.frequency.value = 18000;
+        muffledFilter.Q.value = 0.9;
+
+        const dryGain = ctx.createGain();
+        dryGain.gain.value = 0.9;
+
+        const reverb = ctx.createConvolver();
+        reverb.buffer = createReverbImpulse(ctx, 2.4, 2.2);
+        const reverbGain = ctx.createGain();
+        reverbGain.gain.value = 0.08;
+
+        const echoDelay = ctx.createDelay(1.2);
+        echoDelay.delayTime.value = 0.14;
+        const echoFeedback = ctx.createGain();
+        echoFeedback.gain.value = 0.15;
+        const echoGain = ctx.createGain();
+        echoGain.gain.value = 0.08;
+
+        const master = ctx.createGain();
+        master.gain.value = 0.0001;
+
+        inputBus.connect(lockGain);
+        lockGain.connect(muffledFilter);
+
+        muffledFilter.connect(dryGain);
+        dryGain.connect(master);
+
+        muffledFilter.connect(reverb);
+        reverb.connect(reverbGain);
+        reverbGain.connect(master);
+
+        muffledFilter.connect(echoDelay);
+        echoDelay.connect(echoFeedback);
+        echoFeedback.connect(echoDelay);
+        echoDelay.connect(echoGain);
+        echoGain.connect(master);
+
+        master.connect(ctx.destination);
+
+        const windSrc = ctx.createBufferSource();
+        windSrc.buffer = createNoiseBuffer(ctx, 6, "brown");
+        windSrc.loop = true;
+
+        const windFilter = ctx.createBiquadFilter();
+        windFilter.type = "lowpass";
+        windFilter.frequency.value = 340;
+        windFilter.Q.value = 0.7;
+
+        const windGain = ctx.createGain();
+        windGain.gain.value = 0.28;
+
+        const windLfo = ctx.createOscillator();
+        windLfo.frequency.value = 0.11;
+        const windLfoGain = ctx.createGain();
+        windLfoGain.gain.value = 140;
+        windLfo.connect(windLfoGain);
+        windLfoGain.connect(windFilter.frequency);
+
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(inputBus);
+
+        const leavesSrc = ctx.createBufferSource();
+        leavesSrc.buffer = createNoiseBuffer(ctx, 5, "pink");
+        leavesSrc.loop = true;
+
+        const leavesFilter = ctx.createBiquadFilter();
+        leavesFilter.type = "bandpass";
+        leavesFilter.frequency.value = 1900;
+        leavesFilter.Q.value = 0.9;
+
+        const leavesGain = ctx.createGain();
+        leavesGain.gain.value = 0.08;
+
+        const leavesLfo = ctx.createOscillator();
+        leavesLfo.frequency.value = 0.37;
+        const leavesLfoGain = ctx.createGain();
+        leavesLfoGain.gain.value = 0.045;
+        leavesLfo.connect(leavesLfoGain);
+        leavesLfoGain.connect(leavesGain.gain);
+
+        leavesSrc.connect(leavesFilter);
+        leavesFilter.connect(leavesGain);
+        leavesGain.connect(inputBus);
+
+        const waterSrc = ctx.createBufferSource();
+        waterSrc.buffer = createNoiseBuffer(ctx, 6, "pink");
+        waterSrc.loop = true;
+
+        const waterFilter = ctx.createBiquadFilter();
+        waterFilter.type = "bandpass";
+        waterFilter.frequency.value = 780;
+        waterFilter.Q.value = 0.55;
+
+        const waterGain = ctx.createGain();
+        waterGain.gain.value = 0.16;
+
+        const waterLfo = ctx.createOscillator();
+        waterLfo.frequency.value = 0.23;
+        const waterLfoGain = ctx.createGain();
+        waterLfoGain.gain.value = 190;
+        waterLfo.connect(waterLfoGain);
+        waterLfoGain.connect(waterFilter.frequency);
+
+        waterSrc.connect(waterFilter);
+        waterFilter.connect(waterGain);
+        waterGain.connect(inputBus);
+
+        const birdsGain = ctx.createGain();
+        birdsGain.gain.value = 0.85;
+        birdsGain.connect(inputBus);
+
+        windSrc.start();
+        windLfo.start();
+        leavesSrc.start();
+        leavesLfo.start();
+        waterSrc.start();
+        waterLfo.start();
+
+        forestAudio.ctx = ctx;
+        forestAudio.masterGain = master;
+        forestAudio.lockGain = lockGain;
+        forestAudio.muffledFilter = muffledFilter;
+        forestAudio.reverbGain = reverbGain;
+        forestAudio.dryGain = dryGain;
+        forestAudio.echoDelay = echoDelay;
+        forestAudio.echoFeedback = echoFeedback;
+        forestAudio.echoGain = echoGain;
+        forestAudio.windGain = windGain;
+        forestAudio.leavesGain = leavesGain;
+        forestAudio.waterGain = waterGain;
+        forestAudio.birdsGain = birdsGain;
+      }
+
+      if (forestAudio.ctx.state === "suspended") {
+        forestAudio.ctx.resume();
+      }
+
+      forestAudio.active = true;
+      const now = forestAudio.ctx.currentTime;
+      forestAudio.masterGain.gain.cancelScheduledValues(now);
+      forestAudio.masterGain.gain.setTargetAtTime(0.85, now, 0.35);
+
+      updateAudioIntensity(powerLevelString);
+
+      clearTimeout(forestAudio.birdsTimer);
+      clearTimeout(forestAudio.lockTimer);
+      playBirdCall(forestAudio.ctx, forestAudio.birdsGain);
+      audioLockLoop();
+
+      updateLanguageTexts();
+    }
+
+    function pauseForestAudio() {
+      forestAudio.active = false;
+      clearTimeout(forestAudio.birdsTimer);
+      clearTimeout(forestAudio.lockTimer);
+      releaseAudioLock();
+      if (forestAudio.ctx && forestAudio.masterGain) {
+        const now = forestAudio.ctx.currentTime;
+        forestAudio.masterGain.gain.cancelScheduledValues(now);
+        forestAudio.masterGain.gain.setTargetAtTime(0.0001, now, 0.25);
+      }
+      updateLanguageTexts();
+    }
+
+    function updateAudioIntensity(levelStr) {
+      if (!forestAudio.ctx || !forestAudio.active) return;
+      const level = Number(levelStr) || 1;
+      const factor = (level - 1) / 6;
+      const cfg = audioConfigByLevel[levelStr] || audioConfigByLevel["1"];
+      const now = forestAudio.ctx.currentTime;
+
+      forestAudio.windGain.gain.setTargetAtTime(0.22 + factor * 0.22, now, 0.25);
+      forestAudio.leavesGain.gain.setTargetAtTime(0.06 + factor * 0.14, now, 0.25);
+      forestAudio.waterGain.gain.setTargetAtTime(0.16, now, 0.25);
+
+      forestAudio.muffledFilter.frequency.setTargetAtTime(cfg.muffledHz, now, 0.22);
+      forestAudio.reverbGain.gain.setTargetAtTime(cfg.reverbMix, now, 0.22);
+      forestAudio.echoDelay.delayTime.setTargetAtTime(cfg.echoTime, now, 0.22);
+      forestAudio.echoFeedback.gain.setTargetAtTime(cfg.echoFeedback, now, 0.22);
+      forestAudio.echoGain.gain.setTargetAtTime(cfg.echoMix, now, 0.22);
+
+      if (cfg.lockChance <= 0 || !isDragging || !movingWhileHolding) {
+        releaseAudioLock();
+      }
+    }
+
+    audioBtn.addEventListener("click", () => {
+      if (forestAudio.active) {
+        pauseForestAudio();
+      } else {
+        startForestAudio();
+      }
+    });
+
+    function updateLanguageTexts() {
+      const t = TRANSLATIONS[activeLanguage] || TRANSLATIONS.en;
+      document.title = t.docTitle;
+      document.documentElement.lang = activeLanguage === "pt" ? "pt-BR" : activeLanguage;
+      panelTitle.textContent = t.panelTitle;
+      languageLabel.textContent = t.language;
+      levelLabel.textContent = t.level(powerLevelString);
+      hudText.textContent = t.hud;
+      aiDisclosure.textContent = t.aiDisclosure;
+      audioBtn.textContent = forestAudio.active ? t.audioOn : t.audioOff;
+      audioBtn.classList.toggle("active", forestAudio.active);
+      detectedOutput.textContent = languagePreference === "auto" ? `auto:${activeLanguage}` : activeLanguage;
+    }
+
+    function updateUI(value) {
+      powerLevelString = String(value);
+      localStorage.setItem("ghostingNivel", powerLevelString);
+      rangeInput.value = powerLevelString;
+      stringOutput.textContent = `string: "${powerLevelString}"`;
+      updateLanguageTexts();
+      updateAudioIntensity(powerLevelString);
+    }
+
+    languageSelect.value = languagePreference;
+    languageSelect.addEventListener("change", (e) => {
+      languagePreference = e.target.value;
+      localStorage.setItem("ghostingLanguage", languagePreference);
+      activeLanguage = languagePreference === "auto" ? detectBrowserLanguage() : languagePreference;
+      updateLanguageTexts();
+    });
+
+    updateUI(powerLevelString);
+    rangeInput.addEventListener("input", (e) => updateUI(e.target.value));
+
+    const scene = new THREE.Scene();
+    let baseFov = 75;
+    const camera = new THREE.PerspectiveCamera(baseFov, window.innerWidth / window.innerHeight, 0.1, 1100);
+    camera.target = new THREE.Vector3(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true
+    });
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    container.appendChild(renderer.domElement);
+
+    const renderTarget = new THREE.WebGLRenderTarget(
+      window.innerWidth * dpr,
+      window.innerHeight * dpr,
+      { type: THREE.HalfFloatType }
+    );
+
+    const swirlScene = new THREE.Scene();
+    const swirlCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const swirlMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: renderTarget.texture },
+        uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+        uTime: { value: 0 },
+        uIntensity: { value: 0 }
+      },
+      toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform vec2 uResolution;
+        uniform float uTime;
+        uniform float uIntensity;
+        varying vec2 vUv;
+
+        vec2 rotateVec(vec2 v, float a) {
+          float s = sin(a);
+          float c = cos(a);
+          return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
+        }
+
+        void main() {
+          vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+          vec2 center = vec2(0.5);
+          vec2 rel = vUv - center;
+          vec2 p = rel * aspect;
+
+          float r = length(p);
+          float ang = atan(p.y, p.x);
+
+          float edgeStart = mix(1.12, 0.16, uIntensity);
+          float mask = smoothstep(edgeStart, 0.96, r) * uIntensity;
+
+          float spiral = ang * 6.0 + log(max(r, 0.002)) * 22.0 - uTime * 2.4;
+          float spiralBand = 0.5 + 0.5 * sin(spiral);
+
+          float twistAngle = (0.22 + 0.45 * spiralBand) * mask;
+          vec2 uvSwirl = center + rotateVec(rel, twistAngle);
+          uvSwirl = clamp(uvSwirl, 0.001, 0.999);
+
+          vec3 baseCol = texture2D(tDiffuse, vUv).rgb;
+          vec3 swirlCol = texture2D(tDiffuse, uvSwirl).rgb;
+
+          float weight = clamp(mask * (0.35 + 0.35 * spiralBand), 0.0, 0.78);
+          vec3 finalCol = mix(baseCol, swirlCol, weight);
+
+          gl_FragColor = vec4(finalCol, 1.0);
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    const swirlQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), swirlMaterial);
+    swirlScene.add(swirlQuad);
+
+    const geometry = new THREE.SphereGeometry(500, 60, 40);
+    geometry.scale(-1, 1, 1);
+
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      "forest.jpg",
+      (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const material = new THREE.MeshBasicMaterial({ map: texture });
+        const mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
+      },
+      undefined,
+      () => {
+        const t = TRANSLATIONS[activeLanguage] || TRANSLATIONS.en;
+        warningBanner.style.display = "block";
+        warningBanner.textContent = t.imageWarning;
+      }
+    );
+
+    let lon = 0, lat = 0;
+    let prevPointerX = 0, prevPointerY = 0;
+
+    container.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      prevPointerX = e.clientX;
+      prevPointerY = e.clientY;
+      velLon = 0;
+      velLat = 0;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevPointerX;
+      const dy = e.clientY - prevPointerY;
+      prevPointerX = e.clientX;
+      prevPointerY = e.clientY;
+
+      const dLon = -dx * 0.14;
+      const dLat = dy * 0.14;
+
+      lon += dLon;
+      lat = Math.max(-85, Math.min(85, lat + dLat));
+
+      velLon = dLon;
+      velLat = dLat;
+
+      if (Math.hypot(dx, dy) > 1.5) {
+        movingWhileHolding = true;
+        clearTimeout(stopMovementTimer);
+        stopMovementTimer = setTimeout(releaseAudioLock, 140);
+      }
+    });
+
+    function endDrag() {
+      isDragging = false;
+      movingWhileHolding = false;
+      velLon = 0;
+      velLat = 0;
+      recoilLon = 0;
+      recoilLat = 0;
+      flickerUntilMs = 0;
+      clearTimeout(stopMovementTimer);
+      releaseAudioLock();
+    }
+
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    window.addEventListener("blur", endDrag);
+
+    container.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      baseFov = Math.max(40, Math.min(100, baseFov + e.deltaY * 0.04));
+    }, { passive: false });
+
+    const echoConfig = {
+      "1": { maxEchoes: 2,   intervalMs: 90,  durationMs: 700,  initialAlpha: 0.22, fovAmplitude: 2.5,  pulseSpeed: 0.0009, recoilFactor: 0.08, flickerChance: 0.12, flickerDurationMs: 45 },
+        "2": { maxEchoes: 4,   intervalMs: 95,  durationMs: 1100, initialAlpha: 0.24, fovAmplitude: 5.5,  pulseSpeed: 0.0012, recoilFactor: 0.12, flickerChance: 0.18, flickerDurationMs: 55 },
+        "3": { maxEchoes: 6,   intervalMs: 100, durationMs: 1600, initialAlpha: 0.26, fovAmplitude: 9.0,  pulseSpeed: 0.0015, recoilFactor: 0.16, flickerChance: 0.24, flickerDurationMs: 65 },
+        "4": { maxEchoes: 8,   intervalMs: 110, durationMs: 2200, initialAlpha: 0.28, fovAmplitude: 13.5, pulseSpeed: 0.0018, recoilFactor: 0.20, flickerChance: 0.30, flickerDurationMs: 75 },
+        "5": { maxEchoes: 8.5, intervalMs: 120, durationMs: 3000, initialAlpha: 0.30, fovAmplitude: 18.5, pulseSpeed: 0.0021, recoilFactor: 0.24, flickerChance: 0.34, flickerDurationMs: 80 },
+        "6": { maxEchoes: 8.6, intervalMs: 135, durationMs: 4200, initialAlpha: 0.32, fovAmplitude: 21.5, pulseSpeed: 0.0022, recoilFactor: 0.23, flickerChance: 0.36, flickerDurationMs: 85 },
+        "7": { maxEchoes: 8.7, intervalMs: 137, durationMs: 3000, initialAlpha: 0.36, fovAmplitude: 23.0, pulseSpeed: 0.0021, recoilFactor: 0.26, flickerChance: 0.42, flickerDurationMs: 87 }
+    };
+
+    const activeEchoes = [];
+    const bufferScale = 0.7;
+    let bufW = 1;
+    let bufH = 1;
+    let lastCaptureMs = 0;
+
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const newDpr = Math.min(window.devicePixelRatio, 2);
+
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(newDpr);
+      renderer.setSize(w, h);
+
+      renderTarget.setSize(w * newDpr, h * newDpr);
+      swirlMaterial.uniforms.uResolution.value.set(w, h);
+
+      ghostCanvas.width = w;
+      ghostCanvas.height = h;
+      bufW = Math.max(1, Math.floor(w * bufferScale));
+      bufH = Math.max(1, Math.floor(h * bufferScale));
+      activeEchoes.length = 0;
+    }
+
+    window.addEventListener("resize", handleResize);
+    handleResize();
+
+    let lastLon = lon;
+    let lastLat = lat;
+    let lastFov = camera.fov;
+
+    function createEcho(now, cfg) {
+      const snap = document.createElement("canvas");
+      snap.width = bufW;
+      snap.height = bufH;
+      snap.getContext("2d").drawImage(renderer.domElement, 0, 0, bufW, bufH);
+
+      activeEchoes.push({
+        canvas: snap,
+        createdAt: now,
+        durationMs: cfg.durationMs,
+        initialAlpha: cfg.initialAlpha
+      });
+
+      const limit = Math.round(cfg.maxEchoes);
+      while (activeEchoes.length > limit) {
+        activeEchoes.shift();
+      }
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const cfg = echoConfig[powerLevelString] || echoConfig["1"];
+
+      if (isDragging && movingWhileHolding) {
+        if (now - lastFlickerCheckMs >= 110) {
+          lastFlickerCheckMs = now;
+          if (Math.random() < cfg.flickerChance) {
+            const impulseLon = -velLon * cfg.recoilFactor * 3.2;
+            const impulseLat = -velLat * cfg.recoilFactor * 3.2;
+            recoilLon = Math.max(-18, Math.min(18, impulseLon));
+            recoilLat = Math.max(-12, Math.min(12, impulseLat));
+            flickerUntilMs = now + cfg.flickerDurationMs;
+          }
+        }
+      } else {
+        recoilLon *= 0.72;
+        recoilLat *= 0.72;
+      }
+
+      recoilLon *= 0.84;
+      recoilLat *= 0.84;
+
+      const fovOffset = Math.sin(now * cfg.pulseSpeed) * cfg.fovAmplitude;
+      camera.fov = Math.max(25, Math.min(130, baseFov + fovOffset));
+      camera.updateProjectionMatrix();
+
+      const renderLon = lon + recoilLon;
+      const renderLat = Math.max(-85, Math.min(85, lat + recoilLat));
+
+      const phi = THREE.MathUtils.degToRad(90 - renderLat);
+      const theta = THREE.MathUtils.degToRad(renderLon);
+
+      camera.target.x = 500 * Math.sin(phi) * Math.cos(theta);
+      camera.target.y = 500 * Math.cos(phi);
+      camera.target.z = 500 * Math.sin(phi) * Math.sin(theta);
+      camera.lookAt(camera.target);
+
+      const levelNum = Number(powerLevelString) || 1;
+      const swirlIntensity = (levelNum - 1) / 6;
+      swirlMaterial.uniforms.uTime.value = now * 0.001;
+      swirlMaterial.uniforms.uIntensity.value = swirlIntensity;
+
+      renderer.setRenderTarget(renderTarget);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(swirlScene, swirlCamera);
+
+      const moved =
+        (isDragging && (Math.abs(renderLon - lastLon) > 0.03 || Math.abs(renderLat - lastLat) > 0.03)) ||
+        Math.abs(camera.fov - lastFov) > 0.05;
+
+      if (moved && now - lastCaptureMs >= cfg.intervalMs) {
+        createEcho(now, cfg);
+        lastCaptureMs = now;
+      }
+
+      gctx.clearRect(0, 0, ghostCanvas.width, ghostCanvas.height);
+
+      const inFlicker = now < flickerUntilMs && isDragging && movingWhileHolding;
+      const flickerOffsetX = inFlicker ? (Math.random() - 0.5) * 18 * (levelNum / 7) : 0;
+      const flickerOffsetY = inFlicker ? (Math.random() - 0.5) * 8 * (levelNum / 7) : 0;
+      const flickerMultiplier = inFlicker ? (0.65 + Math.random() * 0.65) : 1.0;
+
+      gctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < activeEchoes.length; i++) {
+        const echo = activeEchoes[i];
+        const age = now - echo.createdAt;
+        const remainingLife = 1 - age / echo.durationMs;
+
+        if (remainingLife <= 0) {
+          activeEchoes.splice(i, 1);
+          i--;
+          continue;
+        }
+
+        gctx.globalAlpha = Math.min(0.65, echo.initialAlpha * Math.pow(remainingLife, 1.3) * flickerMultiplier * 0.45);
+        gctx.drawImage(
+          echo.canvas,
+          flickerOffsetX,
+          flickerOffsetY,
+          ghostCanvas.width,
+          ghostCanvas.height
+        );
+      }
+
+      gctx.globalCompositeOperation = "source-over";
+      gctx.globalAlpha = 1;
+
+      lastLon = renderLon;
+      lastLat = renderLat;
+      lastFov = camera.fov;
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
